@@ -290,8 +290,12 @@ local function storeSwap(p, old, t, sameCount)
 	if not (esauJrReturn or esauJrNew or storedReturn or (sameCount and not numberOf[p.key])) then return end
 	stored[old] = true
 	if esauJrReturn or pressed then esauJrLink[old] = p.key end
-	-- shortcut: the twin is linked once, while the characters Flip switches between change around Esau Jr. (Tainted Lazarus Jr. flips to Dead Tainted Lazarus; once Dead Tainted Lazarus uses Esau Jr., Flip switches Dead Tainted Lazarus Jr. and Tainted Lazarus Jr., in-game 2026-11-22), so a later twin can merge a stored character into the wrong one on Clicker; follow the observed Flips if that gets reported.
-	if not numberOf[p.key] and not twinOf[old] and TAINTED_LAZARUS[t] and TAINTED_LAZARUS[typeOf[old]] and t ~= typeOf[old] then twinOf[old], twinOf[p.key] = p.key, old end -- Flip: the newcomer is the presser's twin
+	-- Flip: each Flip relinks, as the characters it switches between change around Esau Jr. (Tainted Lazarus Jr. flips to Dead Tainted Lazarus; once Dead Tainted Lazarus uses Esau Jr., Flip switches Dead Tainted Lazarus Jr. and Tainted Lazarus Jr., in-game 2026-11-22).
+	if esauJrReturn or not (TAINTED_LAZARUS[t] and TAINTED_LAZARUS[typeOf[old]] and t ~= typeOf[old]) then return end
+	for _, key in ipairs({ old, p.key }) do
+		if twinOf[key] then twinOf[twinOf[key]] = nil end
+	end
+	twinOf[old], twinOf[p.key] = p.key, old
 end
 
 -- A new character's number: a temporary character takes the lowest number nobody holds now; any other the next number, skipping those temporary characters hold.

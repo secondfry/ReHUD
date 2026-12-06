@@ -938,6 +938,12 @@ play(T, character(A, 29, 4, FL, EJ)); play(T, character(B, 38, 5, FL, EJ))  # Fl
 play(T, character(A, 29, 4, FL, EJ)); play(T, character(B, 29, 6, FL, EJ, ent='LJ'))  # A presses Esau Jr.: Lazarus Jr. on B's seed, character 2
 play(T, character(B, 38, 5, FL, EJ))  # Lazarus Jr. flips to Dead Lazarus
 play(T, character(DLJ, 38, 7, FL, EJ))  # Dead Lazarus presses Esau Jr.: Dead Lazarus Jr., character 3
+twins = {r.key: r.partner for r in roster_rows(T)}
+check('twin links follow the Flips: Lazarus Jr. with Dead Lazarus, A unlinked', twins == {A: None, B: LJ, LJ: B, DLJ: None}, twins)
+play(T, character(B, 29, 6, FL, EJ, ent='LJ'))  # Dead Lazarus Jr. flips to Lazarus Jr.
+twins = {r.key: r.partner for r in roster_rows(T)}
+check('... then Dead Lazarus Jr. with Lazarus Jr., Dead Lazarus unlinked', twins == {A: None, B: None, LJ: DLJ, DLJ: LJ}, twins)
+play(T, character(DLJ, 38, 7, FL, EJ))
 T = roundtrip(T); play(T, character(DLJ, 38, 7, FL, EJ))
 play(T, character(B, 29, 6, FL, EJ, ent='LJ'))  # Dead Lazarus Jr. flips to Lazarus Jr.
 replay(T, 'Lazarus Jr. back after a continue stays character 2', (A, 0, True, (4, FL, EJ)), (B, 0, True, (5, FL, EJ)), (LJ, 1, False, (6, FL, EJ)), (DLJ, 2, True, (7, FL, EJ)), label='')
