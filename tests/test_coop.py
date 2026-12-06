@@ -250,7 +250,7 @@ assert draw([(1,0,False),(2,0,False)], players=1, letters={0: 'a'}) == (['item2'
 lua.execute('BitSet128 = function(l, h) return {l, h} end; ItemConfig = {}; RoomDescriptor = {}')
 lua.execute((GAME/'resources'/'scripts'/'enums.lua').read_text(encoding='utf-8'))
 assert g.PlayerVariant is None, 'vanilla now defines PlayerVariant'
-assert (g.PlayerType.PLAYER_LAZARUS_B, g.PlayerType.PLAYER_LAZARUS2_B, g.PlayerType.PLAYER_JACOB, g.PlayerType.PLAYER_ESAU, g.PlayerType.PLAYER_THESOUL_B) == (29, 38, 19, 20, 40)
+assert (g.PlayerType.PLAYER_LAZARUS_B, g.PlayerType.PLAYER_LAZARUS2_B, g.PlayerType.PLAYER_JACOB, g.PlayerType.PLAYER_ESAU, g.PlayerType.PLAYER_THESOUL_B, g.PlayerType.PLAYER_THEFORGOTTEN) == (29, 38, 19, 20, 40, 16)
 assert g.CollectibleType.COLLECTIBLE_ESAU_JR == 703; g.CollectibleType.COLLECTIBLE_ESAU_JR = 13  # back to the stub id
 assert (g.EntityType.ENTITY_FAMILIAR, g.FamiliarVariant.ITEM_WISP) == (3, 237)
 CB = g.ModCallbacks
@@ -852,6 +852,12 @@ replay(T, 'player 2 joining after the temporary Esau left is character 2', (I0, 
 T = fresh(); play(T, character(I0, 0, 1), temporary_esau(SE, 2, 3)); play(T, character(I0, 0, 1), temporary_esau(SE, 2, 3), p2join())
 play(T, character(I0, 0, 1), p2join()); play(T, character(I0, 0, 1), p2join(), temporary_esau(SE2, 4))
 replay(T, 'player 2 joining beside the temporary Esau is character 3; the next temporary Esau takes the free 2', (I0, 0, False, (1,)), (P2, 2, False, (9,)), (SE2, 1, False, (4,)), label='')
+FG = 923  # Soul of the Forgotten's Forgotten, taken as type 16 with a Parent (unobserved)
+fg_temp = character(FG, 16, 5); fg_temp.Parent = isa
+T = fresh(); play(T, character(I0, 0, 1), p2join()); play(T, character(I0, 0, 1), p2join(), fg_temp)
+check("Soul of the Forgotten's Forgotten takes the lowest free number", sorted(badges(T)) == [(1, '1'), (5, '3'), (9, '2')], badges(T))
+play(T, character(I0, 0, 1), p2join())
+check('... and his row and items go when he leaves', sorted(r[:2] for r in rows(T)) == [(I0, 0), (P2, 1)] and gone(T) == [], (rows(T), gone(T)))
 
 # Not observed in game: guards for the design.
 T = fresh(); play(T, character(JK, 19, 1), character(EK, 20, 2)); play(T, character(JK, 19, 1), character(EK, 20, 2), character(952, 20, 3))
