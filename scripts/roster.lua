@@ -75,7 +75,7 @@ end
 -- Failing that, the first character playing on a seed takes the key saved as live (not stored, not left) on it,
 -- keeping its character N (user decision 2026-11-22): the game brings back the character playing at the save.
 -- A saved stored key not yet handed out, and not matched by items, waits for its own character: a fresh Jr. on its seed (a newcomer holding Esau Jr. in its presser's place) is a new character
--- with a new character N, unless the key's saved Esau Jr. link is that presser (agent default 2026-11-22, rejected by the user; open); a Flip or any other arrival may take it.
+-- with a new character N, unless the key's saved Esau Jr. link is that presser (agent default 2026-11-22; a known limitation the user accepted 2026-12-06, the other checks covering it); a Flip or any other arrival may take it.
 -- ReHUD saves only on exit (MC_PRE_GAME_EXIT), so after a crash the character numbers are those of the last exit; what the game restores after a crash is unobserved.
 -- shortcut: matching leaves the rule above to decide for characters on one seed with identical owned items and type, items changed shortly before exit (the save holds the last scan), a learned innate count above what the engine still grants (see the innate shortcut:);
 -- two characters may then swap character numbers,
