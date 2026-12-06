@@ -827,6 +827,8 @@ KP = 920
 T = fresh(); isa = pl({1:1}, {}, I0, 0); keeper = pl({2:1}, {}, KP, 14); keeper.Parent = isa
 play(T, isa, keeper)
 replay(T, 'Strawman Keeper: own row and items', (I0, 0, False, (1,)), (KP, 1, False, (2,)), label='')
+play(T, isa)  # the Keeper is killed; he shares Isaac's controller here (unobserved)
+check('Strawman Keeper killed: he left, his items hidden, none moved to Isaac', entries(T) == [(1, 0, 'B1', False)] and gone(T) == [(2, 1, 'B1', False)], (entries(T), gone(T)))
 
 # Soul of Jacob and Esau's Esau (type 20, Parent set, a new seed per summon; in-game 2026-11-22): a row while present, removed when he leaves (user decision 2026-11-22)
 SE, SE2 = 921, 922

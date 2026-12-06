@@ -22,6 +22,7 @@ local groupOf, groupFor, nextGroup = {}, {}, 0
 -- each Esau Jr. copy keeps the character it last swapped out, wherever the copy lies, and the engine never frees one of its four slots (in-game 2026-11-22), so a count of 0 or a lost copy says nothing.
 -- Soul of Jacob and Esau's Esau (type 20 with a Parent) is a temporary character: once he is not passed, he is forgotten with his items (user decision 2026-11-22),
 -- and his character number is free again (agent choice 2026-11-23, not put to the user; mod-notes.md ReHUD 2.8 roster).
+-- Any other character with a Parent is Strawman's Keeper: vanishing, he has left (killed), never merged, whoever of his group plays on (unobserved: his death and ControllerIndex).
 local stored, keyAt, lastPlayers = {}, {}, 0 -- stored characters' keys; key by GetPlayer index and player count at the last observe
 local left = {} -- keys of players who left the run; their items stay, hidden unless the menu shows them
 local TAINTED_LAZARUS = { [PlayerType.PLAYER_LAZARUS_B] = true, [PlayerType.PLAYER_LAZARUS2_B] = true }
@@ -44,6 +45,7 @@ local innateOf, typeOf, settleRemaining = {}, {}, {} -- innate copy counts by ke
 local esauJrLink = {} -- by stored key, the character in play the stored one swapped places with through Esau Jr. (either way)
 local twinOf = {} -- by key, both ways, a Tainted Lazarus character's twin: the one record of which two characters Flip switches between
 local temporary = {} -- keys of temporary characters (Soul of Jacob and Esau's Esau)
+local keeper = {} -- keys of Strawman's Keepers seen this session
 -- Twins (CONTEXT.md Duo, Twin; user decisions 2026-11-23): the two characters of a duo share one character number and carry a twin letter, Jacob and Tainted Lazarus a, Esau and Dead Tainted Lazarus b.
 -- A newcomer joins as twin a character of its group playing the other type of its duo that holds its number alone: Esau beside Jacob (run start, Clicker into Jacob and Esau),
 -- Dead Tainted Lazarus by Flip or Birthright beside its Tainted Lazarus. A Tainted Lazarus first seen alone reserves its number and letter for Dead Tainted Lazarus's first Flip.
@@ -131,7 +133,7 @@ local function playerKey(player, old)
 end
 
 function Roster.reset()
-	session, tagged, temporary, liveAtSave, ownedAtSave = {}, {}, {}, {}, {}
+	session, tagged, temporary, keeper, liveAtSave, ownedAtSave = {}, {}, {}, {}, {}, {}
 	numberOf, nextNumber = {}, 0
 	stored, keyAt, lastPlayers = {}, {}, 0
 	left = {}
@@ -214,7 +216,7 @@ local function forget(key)
 	groupOf[key], stored[key], left[key] = nil, nil, nil
 	innateOf[key], typeOf[key], settleRemaining[key] = nil, nil, nil
 	if twinOf[key] then twinOf[twinOf[key]] = nil end
-	twinOf[key], esauJrLink[key], temporary[key] = nil, nil, nil
+	twinOf[key], esauJrLink[key], temporary[key], keeper[key] = nil, nil, nil, nil
 end
 
 -- Fallback for twins no Flip linked (observe links the Flip itself): links each unlinked Tainted Lazarus character to the first unlinked one of the other type
@@ -270,8 +272,8 @@ local function vanished(old, byKey, players, inBefore, lost)
 	local twin = twinOf[old]
 	-- Birthright lost: Flip stores the twin again; or an Esau Jr. swap stored its twin with it (in play last update, stored this one), not a long-stored twin of a leaver
 	if byKey[twin] or (stored[twin] and inBefore[twin]) then return STORED end
+	if keeper[old] then return LEFT end
 	-- A group that kept its count swapped, so a co-op leave beside it stays a leave.
-	-- shortcut: a Strawman Keeper vanishing while its group plays on (unobserved; its ControllerIndex is unchecked) reads as a merge, so its owned items move to that character; give him his own leave rule if that gets reported.
 	return (lost[groupOf[old]] or 0) > 0 and presentIn(players, groupOf[old]) or LEFT
 end
 
@@ -342,7 +344,9 @@ function Roster.observe(players)
 		local t = p.player:GetPlayerType()
 		if old and not byKey[old] then storeSwap(p, old, t, sameCount) end
 		stored[p.key], left[p.key], esauJrLink[p.key] = nil, nil, nil -- back in play: resumes
-		if p.player.Parent and t == PlayerType.PLAYER_ESAU then temporary[p.key] = true end
+		if p.player.Parent then
+			if t == PlayerType.PLAYER_ESAU then temporary[p.key] = true else keeper[p.key] = true end
+		end
 		local controller = p.player.ControllerIndex
 		if not numberOf[p.key] then
 			groupOf[p.key] = groupFor[controller] or nextGroup
