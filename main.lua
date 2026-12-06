@@ -10,7 +10,7 @@ local mcm = include("scripts.mcm")
 
 local gameStarted = false
 
--- Read-only access for the in-game test harness (isaac-test-harness); nothing in ReHUD reads it.
+-- For the in-game test harness (isaac-test-harness) to read; nothing in ReHUD reads it. The tables are live: writing to them changes the HUD.
 ReHUD.dbg = { tracker = tracker, config = config, roster = tracker.roster }
 
 function ReHUD:isActive()

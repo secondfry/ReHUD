@@ -462,6 +462,12 @@ for f, n in (('B1', 4), ('B2', 8), ('B3', 12)): g.floorName = f; run(T, solo({4:
 W((4, JK), (4, JK)); run(T, solo({4:12}, {4:2}, 4)); g.floorName = 'B4'
 run(T, L((0, pl({4:5}, {4:2}, JK, 19)), (1, pl({4:6}, {}, NE, 20))))
 assert listed(T) == [(4,'1b','B1',False)]*3 + [(4,'1b','B2',False)]*3 + [(4,'1a','B2',False)] + [(4,'1a','B3',False)]*4 + [(4,'1a','B3',True)]*2, listed(T); ok('split: Jacob keeps his newest 5 as 1a, the new Esau takes the next 6 with their floors as 1b, the oldest copy leaves')
+T = fresh(); W()
+for f, n in (('B1', 4), ('B2', 8), ('B3', 12)): g.floorName = f; run(T, solo({4:n, 482:0}, {}, 4))
+W((4, JK), (4, JK)); run(T, solo({4:12}, {4:2}, 4)); g.floorName = 'B4'
+run(T, L((0, pl({4:5}, {4:2}, JK, 19)), (1, pl({4:6}, {}, NE, 20))), 5)
+run(T, L((0, pl({4:4}, {4:2}, JK, 19)), (1, pl({4:6}, {}, NE, 20))))
+assert listed(T) == [(4,'1b','B1',False)]*3 + [(4,'1b','B2',False)]*3 + [(4,'1a','B3',False)]*4 + [(4,'1a','B3',True)]*2, listed(T); ok('split, then Jacob loses a copy inside Esau\'s settle second: Jacob\'s oldest goes, Esau keeps his floors')
 # J&E -> Clicker (merge) -> Clicker into J&E (split): the old Esau's entries do not linger
 T = je_setup(); W((4, JK), (4, JK)); run(T, solo({4:4}, {4:2})); g.floorName = 'B5'
 assert {b for _, b in badges(T)} == {'1'}; ok('Clicker merges Jacob and Esau into one character: plain 1, no letter')

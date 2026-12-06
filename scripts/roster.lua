@@ -24,6 +24,7 @@ local groupOf, groupFor, nextGroup = {}, {}, 0
 -- and his character number is free again (agent choice 2026-11-23, not put to the user; mod-notes.md ReHUD 2.8 roster).
 -- So is Soul of the Forgotten's Forgotten, taken as type 16 with a Parent like the summoned Esau; both leave play once not passed (ITF batch-1206, 2026-12-06).
 -- Any other character with a Parent is Strawman's Keeper (type 14, Parent the summoner, the summoner's ControllerIndex): killed, he leaves play, never merged, whoever of his group plays on (ITF batch-1206, 2026-12-06).
+-- shortcut: other players with a Parent are unobserved and read as Strawman's Keepers (they leave, never merge); test for type 14 if one gets reported.
 local stored, keyAt, lastPlayers = {}, {}, 0 -- stored characters' keys; key by GetPlayer index and player count at the last observe
 local left = {} -- keys of players who left the run; their items stay, hidden unless the menu shows them
 local TAINTED_LAZARUS = { [PlayerType.PLAYER_LAZARUS_B] = true, [PlayerType.PLAYER_LAZARUS2_B] = true }
@@ -46,6 +47,7 @@ local innateOf, typeOf, settleRemaining = {}, {}, {} -- innate copy counts by ke
 local esauJrLink = {} -- by stored key, the character in play the stored one swapped places with through Esau Jr. (either way)
 local twinOf = {} -- by key, both ways, a Tainted Lazarus character's twin: the one record of which two characters Flip switches between
 local temporary = {} -- keys of temporary characters
+local newcomer = {} -- keys first seen this update
 local TEMPORARY_TYPE = { [PlayerType.PLAYER_ESAU] = true, [PlayerType.PLAYER_THEFORGOTTEN] = true } -- of a character with a Parent: Soul of Jacob and Esau, Soul of the Forgotten
 local keeper = {} -- keys of Strawman's Keepers seen this session
 -- Twins (CONTEXT.md Duo, Twin; user decisions 2026-11-23): the two characters of a duo share one character number and carry a twin letter, Jacob and Tainted Lazarus a, Esau and Dead Tainted Lazarus b.
@@ -73,7 +75,7 @@ end
 -- Failing that, the first character playing on a seed takes the key saved as live (not stored, not left) on it,
 -- keeping its character N (user decision 2026-11-22): the game brings back the character playing at the save.
 -- A saved stored key not yet handed out, and not matched by items, waits for its own character: a fresh Jr. on its seed (a newcomer holding Esau Jr. in its presser's place) is a new character
--- with a new character N, unless the key's saved Esau Jr. link is that presser (agent default 2026-11-22; the user called it "a stupid way to do this" the same day; still open); a Flip or any other arrival may take it.
+-- with a new character N, unless the key's saved Esau Jr. link is that presser (agent default 2026-11-22, rejected by the user; open); a Flip or any other arrival may take it.
 -- ReHUD saves only on exit (MC_PRE_GAME_EXIT), so after a crash the character numbers are those of the last exit; what the game restores after a crash is unobserved.
 -- shortcut: matching leaves the rule above to decide for characters on one seed with identical owned items and type, items changed shortly before exit (the save holds the last scan), a learned innate count above what the engine still grants (see the innate shortcut:);
 -- two characters may then swap character numbers,
@@ -336,6 +338,7 @@ end
 -- and the keys of characters merged this update, each with the key it merged into.
 -- Must run every update: a swap is told from a leave by comparing with the previous update.
 function Roster.observe(players)
+	newcomer = {}
 	pairTwins() -- by the types of the last update, so a crossing this update still finds its twin
 	local byKey = {}
 	for _, p in ipairs(players) do
@@ -355,6 +358,7 @@ function Roster.observe(players)
 		end
 		local controller = p.player.ControllerIndex
 		if not numberOf[p.key] then
+			newcomer[p.key] = true
 			groupOf[p.key] = groupFor[controller] or nextGroup
 			if groupOf[p.key] == nextGroup then nextGroup = nextGroup + 1 end
 			numberNewcomer(p, t, old, players)
@@ -403,9 +407,12 @@ function Roster.group(key)
 	return groupOf[key]
 end
 
--- Named before the glossary; the harness calls it through ReHUD.dbg.
-function Roster.isSwapped(key)
+function Roster.isStored(key)
 	return stored[key] == true
+end
+
+function Roster.isNewcomer(key)
+	return newcomer[key] == true
 end
 
 -- A known character no longer passed and not stored has left the run. With no character of the same player still present,

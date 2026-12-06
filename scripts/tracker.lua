@@ -204,12 +204,12 @@ function Tracker.update(players)
 		byId[id] = byId[id] or copies(p, id)
 		return byId[id]
 	end
-	-- Clicker into Jacob & Esau splits the owned items between the two in one use (in-game 2026-11-21): a settling character of the same group
-	-- with an unmatched copy without a clock takes the entry, so it keeps its floor.
+	-- Clicker into Jacob & Esau splits the owned items between the two in one use (in-game 2026-11-21): a character new to the same group this update
+	-- (it holds no entries yet) with an unmatched copy without a clock takes the entry, so it keeps its floor.
 	-- shortcut: assumes the new Esau appears in the update Jacob loses his share (both in-game splits did, 2026-11-21), else the moved copies list under the current floor; and which floors of one item go to Esau is a guess (Jacob keeps his newest; the engine's pick is unknown); measure the engine's order if that gets reported.
 	local function heir(p, id)
 		for _, q in ipairs(players) do
-			if q ~= p and learning(q) and roster.group(q.key) == roster.group(p.key) and slots(q, id)[1] > 0 then return q end
+			if q ~= p and not q.ghost and roster.isNewcomer(q.key) and roster.group(q.key) == roster.group(p.key) and slots(q, id)[1] > 0 then return q end
 		end
 	end
 
@@ -224,7 +224,7 @@ function Tracker.update(players)
 		local letter = roster.letter(entry.owner) -- a merge or a joining twin changes it
 		if entry.letter ~= letter then entry.letter, ordered = letter, nil end
 		local p = byKey[entry.owner]
-		if not p and roster.isSwapped(entry.owner) then
+		if not p and roster.isStored(entry.owner) then
 			known[entry.owner], entry.merged = true, nil
 			return
 		end
