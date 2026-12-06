@@ -141,7 +141,7 @@ local function drawItems(config, entries, characterCount, screen, hudPad)
 	end
 end
 
--- `characterCount`: present players plus swapped-out characters with items; `leftCount`: players who left with items (added only when shown).
+-- `characterCount`: present players plus stored characters with items; `leftCount`: players who left with items (added only when shown).
 function Render.draw(config, entries, characterCount, leftCount)
 	if config.disable then return end
 	local screen = Vector(Isaac.GetScreenWidth(), Isaac.GetScreenHeight())

@@ -116,7 +116,7 @@ run(T, L((0, P({1:1}, seed=300, ptype=3))))
 assert entries(T) == [(1,0,'B1',False),(2,1,'B2',False)]; ok('Esau Jr. swap back: re-matched, no duplicates')
 T2 = fresh(); T2.restore(*T.serialize())
 run(T2, L((0, P({1:1}, seed=300, ptype=3))))
-assert entries(T2) == [(1,0,'B1',False),(2,1,'B2',False)] and T2.characterCount == 2; ok('Esau Jr. continue: swapped-out form survives')
+assert entries(T2) == [(1,0,'B1',False),(2,1,'B2',False)] and T2.characterCount == 2; ok('Esau Jr. continue: stored character survives')
 # two changes in one update
 T = start(); T.update(L((0, P({1:1}, seed=10)), (1, P({2:1}, seed=20))))
 run(T, L((0, P({3:1}, seed=11)), (1, P({4:1}, seed=21))))
@@ -467,7 +467,7 @@ T = je_setup(); W((4, JK), (4, JK)); run(T, solo({4:4}, {4:2})); g.floorName = '
 assert {b for _, b in badges(T)} == {'1'}; ok('Clicker merges Jacob and Esau into one character: plain 1, no letter')
 run(T, L((0, pl({4:2}, {4:2}, JK, 19)), (1, pl({4:1}, {}, 612, 20))))
 assert listed(T) == [(4,'1b','B2',False),(4,'1a','B3',False),(4,'1a','B3',False),(4,'1a','B3',True),(4,'1a','B3',True)] and EK not in owners(T) and gone(T) == [] and rowkeys(T) == [JK, 612], listed(T); ok('merge then split: old Esau gone, Clicker back shows 1a / 1b, the new Esau 1b takes a copy with its floor')
-# Tainted Lazarus turned into another character: the swapped-out form merges into the active one
+# Tainted Lazarus turned into another character: the stored character merges into the active one
 def tlaz_setup():
     T = start(); run(T, L((0, pl({1:1}, {}, 29, 29))))
     g.floorName = 'B2'; run(T, L((0, pl({2:1}, {}, 38, 38)))); g.floorName = 'B3'
@@ -503,7 +503,7 @@ g.floorName = 'B1'; W()
 T = fresh(); run(T, L((0, pl({1:1}, {}, 29, 29)), (1, pl({2:1}, {}, 38, 38)))); run(T, L((0, pl({1:1}, {}, 29, 29)), (1, pl({2:1}, {}, 38, 0))))
 assert entries(T) == [(1,0,'B1',False),(2,0,'B1',False)] and rowkeys(T) == [29, 38]; ok('Clicker with Birthright: the other form stays a player, nothing merged or dropped')
 T = fresh(); run(T, L((0, pl({1:1}, {}, 300, 3)))); run(T, L((0, pl({2:1}, {}, 301, 3))))
-assert entries(T) == [(1,0,'B1',False),(2,1,'B1',False)] and rowkeys(T) == [300, 301]; ok('Esau Jr. swapped-out form unaffected')
+assert entries(T) == [(1,0,'B1',False),(2,1,'B1',False)] and rowkeys(T) == [300, 301]; ok('Esau Jr. stored character unaffected')
 g.floorName = 'B1'; W()
 # a stored Tainted Lazarus form swapped out inside its settle second: its type and partner are saved, so it merges after a continue
 T = start(); run(T, L((0, pl({1:1}, {}, 29, 29))), 10)
@@ -547,7 +547,7 @@ assert rows(T) == [(TA,0,True),(TB,0,False)] and (4,'B1',TA) in owned(T) and gon
 run(T, L((0, pl({FL:1, 5:1}, {}, TB, 38))))
 assert rows(T) == [(TA,0,True),(TB,0,False)] and (4,'B1',TA) in owned(T), (rows(T), owned(T)); ok('... nor once settled')
 g.floorName = 'B1'; W()
-# Tainted Lazarus pair record (partnerOf): these print FAIL and carry on, so a run lists every miss; the exit code says whether any failed
+# Tainted Lazarus twin links (twinOf): these print FAIL and carry on, so a run lists every miss; the exit code says whether any failed
 failed = []
 def check(name, cond, info=None):
     print('PASS' if cond else 'FAIL', name, '' if cond else info)
@@ -610,14 +610,14 @@ A, B, C, D = TA, TB, TC, TD
 BJ, DJ = B + 2**32, D + 2**32  # keys of a second character on B's and D's seeds
 original = (4, EJ, FL)
 esau = (5, EJ, FL, RANDOM)
-def form(seed, ptype, *ids, ent=None):  # ent: another entity on the same seed
+def character(seed, ptype, *ids, ent=None):  # ent: another entity on the same seed
     return pl({id_: 1 for id_ in ids}, {}, seed, ptype, ent)
 
 def play(T, *players, n=31):
     run(T, L(*enumerate(players)), n)
 
 def replay(T, name, *expected, label='obs '):
-    expected_rows = sorted((key, number, swapped) for key, number, swapped, _ in expected)
+    expected_rows = sorted((key, number, stored) for key, number, stored, _ in expected)
     expected_items = sorted((key, number, id_) for key, number, _, ids in expected for id_ in ids)
     actual_items = sorted((e.owner, e.number, e.id) for e in T.entries.values() if not e.left)
     check(label + name, rows(T) == expected_rows and actual_items == expected_items
@@ -625,8 +625,8 @@ def replay(T, name, *expected, label='obs '):
 
 def esau_setup():
     T = fresh()
-    play(T, form(A, 29, *original))
-    play(T, form(B, 29, *esau))
+    play(T, character(A, 29, *original))
+    play(T, character(B, 29, *esau))
     return T
 
 for name, transitions, returned_type, a_items in (
@@ -639,55 +639,55 @@ for name, transitions, returned_type, a_items in (
     T = esau_setup()
     if name == 'cross':
         T = roundtrip(T)
-        run(T, L((0, form(B, 29, *esau))))
+        run(T, L((0, character(B, 29, *esau))))
     for ptype, b_items in transitions:
-        play(T, form(B, ptype, *b_items), n=3)
+        play(T, character(B, ptype, *b_items), n=3)
         check('obs ' + name + ': A#0 stays stored while B becomes type ' + str(ptype),
               (A, 0, True) in rows(T) and (4, 'B1', A) in owned(T), (rows(T), owned(T)))
-    play(T, form(A, returned_type, *a_items), n=60)
+    play(T, character(A, returned_type, *a_items), n=60)
     replay(T, name + ': A returns', (A, 0, False, a_items), (B, 1, True, b_items))
     if name == 'cross35':
-        play(T, form(B, 35, *b_items))
+        play(T, character(B, 35, *b_items))
         replay(T, name + ': B returns', (A, 0, True, a_items), (B, 1, False, b_items))
 
 # flipped cross: unobserved as one sequence; the merge on A's return is a guess (A came back without the Dead form's items)
 T = fresh()
-play(T, form(A, 29, *original))
-play(T, form(B, 38, 5, FL))
-play(T, form(A, 29, *original))
-play(T, form(B, 29, EJ, FL, RANDOM, ent='Bj'), n=3)
+play(T, character(A, 29, *original))
+play(T, character(B, 38, 5, FL))
+play(T, character(A, 29, *original))
+play(T, character(B, 29, EJ, FL, RANDOM, ent='Bj'), n=3)
 replay(T, 'flipped cross: Esau Jr. reuses the Dead form seed: own row, the Dead form stored', (A, 0, True, original), (B, 0, True, (5, FL)), (BJ, 1, False, (EJ, FL, RANDOM)), label='')
-play(T, form(B, 38, *esau, ent='Bj'), n=3)
-play(T, form(A, 38, *original), n=60)
+play(T, character(B, 38, *esau, ent='Bj'), n=3)
+play(T, character(A, 38, *original), n=60)
 # A returning as the Dead form's type merges the stored Dead form into it (what the engine did with that form is unobserved)
 replay(T, 'flipped cross: A returns', (A, 0, False, original), (BJ, 1, True, esau), label='')
-play(T, form(B, 38, *esau, ent='Bj'), n=60)
+play(T, character(B, 38, *esau, ent='Bj'), n=60)
 replay(T, 'flipped cross: Esau Jr. returns its form', (A, 0, True, original), (BJ, 1, False, esau), label='')
 
 T = esau_setup()
-play(T, form(B, 29, *esau, BR), form(B, 38, FL, ent='twin'), n=6)
-play(T, form(B, 29, *esau), n=60)
+play(T, character(B, 29, *esau, BR), character(B, 38, FL, ent='twin'), n=6)
+play(T, character(B, 29, *esau), n=60)
 replay(T, 'birthright removed: A stays stored, its Birthright twin (its duo, 2b) stored too', (A, 0, True, original), (B, 1, False, esau), (BJ, 1, True, (FL,)))
 
 T = fresh()
-play(T, form(C, 29, *original))
-play(T, form(C, 29, *original, BR), form(D, 38, FL))
-play(T, form(D, 29, EJ, FL, RANDOM, ent='Dj'))
+play(T, character(C, 29, *original))
+play(T, character(C, 29, *original, BR), character(D, 38, FL))
+play(T, character(D, 29, EJ, FL, RANDOM, ent='Dj'))
 replay(T, 'birthright: Esau Jr. stores C and its twin D, its form on that seed gets its own row', (C, 0, True, (*original, BR)), (D, 0, True, (FL,)), (DJ, 1, False, (EJ, FL, RANDOM)))
-play(T, form(D, 29, *esau, ent='Dj'), n=3)
-play(T, form(C, 29, *original, BR), form(D, 38, FL), n=60)
+play(T, character(D, 29, *esau, ent='Dj'), n=3)
+play(T, character(C, 29, *original, BR), character(D, 38, FL), n=60)
 replay(T, 'birthright: C returns with c4 and Birthright, D with its own items, the form stored with its own', (C, 0, False, (*original, BR)), (D, 0, False, (FL,)), (DJ, 1, True, esau))
 
 T = esau_setup()
-play(T, form(B, 29, *esau, BR), form(B, 38, FL, ent='twin'), n=60)
+play(T, character(B, 29, *esau, BR), character(B, 38, FL, ent='twin'), n=60)
 check('obs birthright keep: A#0 stays stored with two live B entities',
       (A, 0, True) in rows(T) and (4, 'B1', A) in owned(T), (rows(T), owned(T)))
-play(T, form(A, 29, *original), n=60)
+play(T, character(A, 29, *original), n=60)
 replay(T, 'birthright keep: A returns, B and its twin stored with their own items', (A, 0, False, original), (B, 1, True, (*esau, BR)), (BJ, 1, True, (FL,)))
 
 T = esau_setup()
-play(T, form(B, 29, *esau, BR), form(B, 38, FL, ent='twin'), n=15)
-play(T, form(B, 38, FL, ent='twin'), form(B, 29, *esau, BR), n=60)
+play(T, character(B, 29, *esau, BR), character(B, 38, FL, ent='twin'), n=15)
+play(T, character(B, 38, FL, ent='twin'), character(B, 29, *esau, BR), n=60)
 check('obs birthright flip: A#0 stays stored after B exchanges indexes',
       rows(T) == [(A, 0, True), (B, 1, False), (BJ, 1, False)]
       and [id_ for id_, _, key in owned(T) if key == A] == sorted(original)
@@ -695,126 +695,126 @@ check('obs birthright flip: A#0 stays stored after B exchanges indexes',
 
 # dead seed: never ran in a saved harness log
 T = esau_setup()
-play(T, form(A, 29, *original))
+play(T, character(A, 29, *original))
 replay(T, 'dead seed: A returns', (A, 0, False, original), (B, 1, True, esau), label='')
-play(T, form(B, 38, FL, ent='Bdead'), n=60)
+play(T, character(B, 38, FL, ent='Bdead'), n=60)
 replay(T, 'dead seed: Flip of A on B\'s seed is its Dead form, 1b, on its own row', (A, 0, True, original), (B, 1, True, esau), (BJ, 0, False, (FL,)), label='')
 
 # mirror: the harness r1 mirror check never ran
 T = fresh()
-play(T, form(A, 29, 4, FL))
-play(T, form(B, 38, 5, FL))
+play(T, character(A, 29, 4, FL))
+play(T, character(B, 38, 5, FL))
 replay(T, 'mirror: Flip stores A', (A, 0, True, (4, FL)), (B, 0, False, (5, FL)), label='')
-play(T, form(A, 29, 4, FL))
+play(T, character(A, 29, 4, FL))
 replay(T, 'mirror: Flip back stores B', (A, 0, False, (4, FL)), (B, 0, True, (5, FL)), label='')
-play(T, form(A, 38, 4, 5, FL), n=60)
+play(T, character(A, 38, 4, 5, FL), n=60)
 replay(T, 'mirror: same-seed crossing merges B into A', (A, 0, False, (4, 5, FL)), label='')
 
 # The engine never frees an Esau Jr. slot within a run, so a stored character stays listed with its items whatever happens to Esau Jr. (in-game 2026-11-22; user decision 2026-11-22)
 T = esau_setup()
-play(T, form(B, 29, 5, RANDOM, FL, CK))
+play(T, character(B, 29, 5, RANDOM, FL, CK))
 replay(T, 'form loses Esau Jr.: A stays stored with its items', (A, 0, True, original), (B, 1, False, (5, RANDOM, FL, CK)))
-play(T, form(B, 29, 5, RANDOM, FL, EJ))
-play(T, form(D, 29, 7, EJ, FL))
+play(T, character(B, 29, 5, RANDOM, FL, EJ))
+play(T, character(D, 29, 7, EJ, FL))
 replay(T, 'form loses Esau Jr.: Esau Jr. given back introduces D', (A, 0, True, original), (B, 1, True, (5, RANDOM, FL, EJ)), (D, 2, False, (7, EJ, FL)))
-play(T, form(B, 29, 5, RANDOM, FL, EJ))
+play(T, character(B, 29, 5, RANDOM, FL, EJ))
 replay(T, 'form loses Esau Jr.: Esau Jr. returns B', (A, 0, True, original), (B, 1, False, (5, RANDOM, FL, EJ)), (D, 2, True, (7, EJ, FL)))
 
 T = esau_setup()
-play(T, form(B, 38, FL), n=3)
-play(T, form(B, 35, 5, CK))
+play(T, character(B, 38, FL), n=3)
+play(T, character(B, 35, 5, CK))
 replay(T, 'Clicker on the flipped form, Esau Jr. replaced: A stays stored with its items', (A, 0, True, original), (B, 1, False, (5, CK)))
 
 T = esau_setup()
-play(T, form(B, 29, *esau, BR), form(B, 38, FL, ent='twin'), n=6)
-play(T, form(B, 29, 5, RANDOM, FL, BR, CK), form(B, 38, FL, ent='twin'))
+play(T, character(B, 29, *esau, BR), character(B, 38, FL, ent='twin'), n=6)
+play(T, character(B, 29, 5, RANDOM, FL, BR, CK), character(B, 38, FL, ent='twin'))
 replay(T, 'Birthright form loses Esau Jr.: A stays stored, its flipped twin plays on', (A, 0, True, original), (B, 1, False, (5, RANDOM, FL, BR, CK)), (BJ, 1, False, (FL,)))
 
 D6ED = 16  # what D6 turned the used Esau Jr. into: item 236 (in-game 2026-11-22, D6 console)
 T = fresh()
-play(T, form(A, 0, 4, EJ))
-play(T, form(B, 0, 5, EJ))
-play(T, form(B, 0, 5, D6ED))
+play(T, character(A, 0, 4, EJ))
+play(T, character(B, 0, 5, EJ))
+play(T, character(B, 0, 5, D6ED))
 replay(T, 'Isaac form D6s its used Esau Jr.: Isaac stays stored with his items', (A, 0, True, (4, EJ)), (B, 1, False, (5, D6ED)))
-T = roundtrip(T); play(T, form(B, 0, 5, D6ED))
+T = roundtrip(T); play(T, character(B, 0, 5, D6ED))
 replay(T, '... and after a continue', (A, 0, True, (4, EJ)), (B, 1, False, (5, D6ED)))
 
 T = esau_setup()
-play(T, form(A, 29, *original))
-play(T, form(A, 29, 4, FL, CK))
+play(T, character(A, 29, *original))
+play(T, character(A, 29, 4, FL, CK))
 # whether the next press then brings B's entity or a new one on B's seed is unobserved, so no step for it
 replay(T, 'original loses Esau Jr.: B stays stored with its items', (A, 0, False, (4, FL, CK)), (B, 1, True, esau))
 
 # two Esau Jr. copies juggled (in-game 2026-11-22): Isaac presses copy 1 -> A, A presses copy 2 -> B, then copy 2 swaps A and B; each keeps its own items
 I0, IA, IB = 910, 911, 912
 T = fresh()
-play(T, form(I0, 0, 1, EJ))
-play(T, form(IA, 0, 2, EJ))
-play(T, form(IB, 0, 3, EJ, 6))
-play(T, form(IA, 0, 2, EJ, 7))
-play(T, form(IB, 0, 3, EJ, 6))
+play(T, character(I0, 0, 1, EJ))
+play(T, character(IA, 0, 2, EJ))
+play(T, character(IB, 0, 3, EJ, 6))
+play(T, character(IA, 0, 2, EJ, 7))
+play(T, character(IB, 0, 3, EJ, 6))
 replay(T, 'two copies juggled: B back, Isaac and A stored with their own items', (I0, 0, True, (1, EJ)), (IA, 1, True, (2, EJ, 7)), (IB, 2, False, (3, EJ, 6)))
-play(T, form(IA, 0, 2, EJ, 7))
+play(T, character(IA, 0, 2, EJ, 7))
 replay(T, '... and A back', (I0, 0, True, (1, EJ)), (IA, 1, False, (2, EJ, 7)), (IB, 2, True, (3, EJ, 6)))
 
 # a third, never-pressed copy pressed by Isaac makes C on A's item seed and type (in-game 2026-11-22): a second key for that seed, own items
 IC = IA + 2**32
 T = fresh()
-play(T, form(I0, 0, 1, EJ))
-play(T, form(IA, 0, 2, EJ, 7))
-play(T, form(IB, 0, 3, EJ))
-play(T, form(I0, 0, 1, EJ))
-c_form = lambda: form(IA, 0, 8, EJ, ent='C')
-play(T, c_form())
+play(T, character(I0, 0, 1, EJ))
+play(T, character(IA, 0, 2, EJ, 7))
+play(T, character(IB, 0, 3, EJ))
+play(T, character(I0, 0, 1, EJ))
+c_character = lambda: character(IA, 0, 8, EJ, ent='C')
+play(T, c_character())
 replay(T, 'same-seed Isaac forms: C on A\'s seed gets its own row', (I0, 0, True, (1, EJ)), (IA, 1, True, (2, EJ, 7)), (IB, 2, True, (3, EJ)), (IC, 3, False, (8, EJ)))
-play(T, form(IA, 0, 2, EJ, 7))
+play(T, character(IA, 0, 2, EJ, 7))
 replay(T, '... A plays again: its own row and items, C stored', (I0, 0, True, (1, EJ)), (IA, 1, False, (2, EJ, 7)), (IB, 2, True, (3, EJ)), (IC, 3, True, (8, EJ)))
-T = roundtrip(T); play(T, form(IA, 0, 2, EJ, 7)); play(T, c_form())
+T = roundtrip(T); play(T, character(IA, 0, 2, EJ, 7)); play(T, c_character())
 replay(T, '... after a continue (GetData wiped) A, live at the save, keeps its row; C takes the seed\'s other key', (I0, 0, True, (1, EJ)), (IA, 1, True, (2, EJ, 7)), (IB, 2, True, (3, EJ)), (IC, 3, False, (8, EJ)))
-T = roundtrip(T); play(T, c_form())
+T = roundtrip(T); play(T, c_character())
 replay(T, '... C, live at the save, keeps its row after a continue', (I0, 0, True, (1, EJ)), (IA, 1, True, (2, EJ, 7)), (IB, 2, True, (3, EJ)), (IC, 3, False, (8, EJ)))
-play(T, form(IA, 0, 2, EJ, 7))
+play(T, character(IA, 0, 2, EJ, 7))
 replay(T, '... then A plays: its own row and items', (I0, 0, True, (1, EJ)), (IA, 1, False, (2, EJ, 7)), (IB, 2, True, (3, EJ)), (IC, 3, True, (8, EJ)))
 
 # Tainted Lazarus (29) pressing Esau Jr. with the Dead form (38) stored makes a type-29 form on the Dead form's seed (in-game 2026-11-22)
 LJ = B + 2**32
 T = fresh()
-play(T, form(A, 29, 4, FL, EJ))
-play(T, form(B, 38, 5, FL))
-play(T, form(A, 29, 4, FL, EJ))
-play(T, form(B, 29, 6, FL, EJ, ent='LJ'))
+play(T, character(A, 29, 4, FL, EJ))
+play(T, character(B, 38, 5, FL))
+play(T, character(A, 29, 4, FL, EJ))
+play(T, character(B, 29, 6, FL, EJ, ent='LJ'))
 replay(T, 'Tainted Lazarus form on Dead Lazarus\'s seed: own row, both forms stored with their items', (A, 0, True, (4, FL, EJ)), (B, 0, True, (5, FL)), (LJ, 1, False, (6, FL, EJ)))
 check('Lazarus Jr. (an Esau Jr. character) is plain 2; the original duo stays 1a and 1b', sorted((r.key, r.twin) for r in roster_rows(T)) == [(A, 'a'), (B, 'b'), (LJ, None)], [(r.key, r.twin) for r in roster_rows(T)])
 # saved while Lazarus Jr. (character 2) plays; Dead Lazarus (1b) shares its seed (user decision 2026-11-22: the live one keeps its character N)
-T = roundtrip(T); play(T, form(B, 29, 6, FL, EJ, ent='LJ'))
+T = roundtrip(T); play(T, character(B, 29, 6, FL, EJ, ent='LJ'))
 replay(T, '... after a continue Lazarus Jr. stays character 2, Dead Lazarus 1b, items unswapped', (A, 0, True, (4, FL, EJ)), (B, 0, True, (5, FL)), (LJ, 1, False, (6, FL, EJ)))
-play(T, form(B, 38, 5, FL))  # Lazarus Jr. flips to Dead Lazarus (in-game 2026-11-22)
+play(T, character(B, 38, 5, FL))  # Lazarus Jr. flips to Dead Lazarus (in-game 2026-11-22)
 replay(T, '... then Dead Lazarus plays as 1b with its own items', (A, 0, True, (4, FL, EJ)), (B, 0, False, (5, FL)), (LJ, 1, True, (6, FL, EJ)))
 # saved while Lazarus plays with Dead Lazarus stored; after the Continue a fresh Esau Jr. makes Lazarus Jr. on Dead Lazarus's seed: a new character (user decision 2026-11-22)
 T = fresh()
-play(T, form(A, 29, 4, FL, EJ))
-play(T, form(B, 38, 5, FL))
-play(T, form(A, 29, 4, FL, EJ))
-T = roundtrip(T); play(T, form(A, 29, 4, FL, EJ))
-play(T, form(B, 29, 6, FL, EJ, ent='LJ'))
+play(T, character(A, 29, 4, FL, EJ))
+play(T, character(B, 38, 5, FL))
+play(T, character(A, 29, 4, FL, EJ))
+T = roundtrip(T); play(T, character(A, 29, 4, FL, EJ))
+play(T, character(B, 29, 6, FL, EJ, ent='LJ'))
 replay(T, 'continue, then a fresh Esau Jr. makes Lazarus Jr. on Dead Lazarus\'s seed: character 2, Dead Lazarus keeps 1b and c5', (A, 0, True, (4, FL, EJ)), (B, 0, True, (5, FL)), (LJ, 1, False, (6, FL, EJ)))
-play(T, form(B, 38, 5, FL))  # Lazarus Jr. flips to Dead Lazarus (in-game 2026-11-22)
+play(T, character(B, 38, 5, FL))  # Lazarus Jr. flips to Dead Lazarus (in-game 2026-11-22)
 replay(T, '... Lazarus Jr. flips: Dead Lazarus back as 1b', (A, 0, True, (4, FL, EJ)), (B, 0, False, (5, FL)), (LJ, 1, True, (6, FL, EJ)))
 
 # saved with Isaac playing, A stored (its link B) and B stored (its link Isaac)
 def isaac_forms_saved():
     T = fresh()
-    play(T, form(I0, 0, 1, EJ))
-    play(T, form(IA, 0, 2, EJ, 7))  # Isaac presses copy 1
-    play(T, form(IB, 0, 3, EJ))  # A presses copy 2
-    play(T, form(I0, 0, 1, EJ))  # B presses copy 1
-    T = roundtrip(T); play(T, form(I0, 0, 1, EJ))
+    play(T, character(I0, 0, 1, EJ))
+    play(T, character(IA, 0, 2, EJ, 7))  # Isaac presses copy 1
+    play(T, character(IB, 0, 3, EJ))  # A presses copy 2
+    play(T, character(I0, 0, 1, EJ))  # B presses copy 1
+    T = roundtrip(T); play(T, character(I0, 0, 1, EJ))
     return T
-T = isaac_forms_saved(); play(T, c_form())  # Isaac presses a third, fresh copy: C on A's seed (in-game 2026-11-22)
+T = isaac_forms_saved(); play(T, c_character())  # Isaac presses a third, fresh copy: C on A's seed (in-game 2026-11-22)
 replay(T, 'continue, then a fresh copy makes C on A\'s seed: C a new character, A keeps its number', (I0, 0, True, (1, EJ)), (IA, 1, True, (2, EJ, 7)), (IB, 2, True, (3, EJ)), (IC, 3, False, (8, EJ)))
-T = isaac_forms_saved(); play(T, form(IB, 0, 3, EJ))
+T = isaac_forms_saved(); play(T, character(IB, 0, 3, EJ))
 replay(T, 'continue, then copy 1 brings B back: B keeps its number', (I0, 0, True, (1, EJ)), (IA, 1, True, (2, EJ, 7)), (IB, 2, False, (3, EJ)))
-play(T, form(IA, 0, 2, EJ, 7))
+play(T, character(IA, 0, 2, EJ, 7))
 replay(T, '... and copy 2 brings A back: A keeps its number', (I0, 0, True, (1, EJ)), (IA, 1, False, (2, EJ, 7)), (IB, 2, True, (3, EJ)))
 
 # Strawman's Keeper (type 14, Parent set, own new seed; in-game 2026-11-22): a character with its own row
@@ -825,43 +825,43 @@ replay(T, 'Strawman Keeper: own row and items', (I0, 0, False, (1,)), (KP, 1, Fa
 
 # Soul of Jacob and Esau's Esau (type 20, Parent set, a new seed per summon; in-game 2026-11-22): a row while present, removed when he leaves (user decision 2026-11-22)
 SE, SE2 = 921, 922
-def summon(seed, *ids):
-    e = form(seed, 20, *ids); e.Parent = isa; return e
-T = fresh(); isa = form(I0, 0, 1)
-play(T, isa, summon(SE, 2, 3))
+def temporary_esau(seed, *ids):
+    e = character(seed, 20, *ids); e.Parent = isa; return e
+T = fresh(); isa = character(I0, 0, 1)
+play(T, isa, temporary_esau(SE, 2, 3))
 replay(T, 'summoned Esau: own row and items', (I0, 0, False, (1,)), (SE, 1, False, (2, 3)), label='')
-T = roundtrip(T); play(T, form(I0, 0, 1), summon(SE, 2, 3))
+T = roundtrip(T); play(T, character(I0, 0, 1), temporary_esau(SE, 2, 3))
 replay(T, '... kept across a continue while present', (I0, 0, False, (1,)), (SE, 1, False, (2, 3)), label='')
-play(T, form(I0, 0, 1))
+play(T, character(I0, 0, 1))
 replay(T, '... he leaves: row and items gone, none moved to Isaac', (I0, 0, False, (1,)), label='')
-play(T, form(I0, 0, 1), summon(SE2, 4))
+play(T, character(I0, 0, 1), temporary_esau(SE2, 4))
 replay(T, '... summoned again (new seed): a new row, character 2 again (a temporary character has a number only while present)', (I0, 0, False, (1,)), (SE2, 1, False, (4,)), label='')
-T = roundtrip(T); play(T, form(I0, 0, 1))
+T = roundtrip(T); play(T, character(I0, 0, 1))
 replay(T, '... saved but absent after a continue: forgotten', (I0, 0, False, (1,)), label='')
 P2 = 930
 p2join = lambda: P({9:1}, seed=P2, ctrl=1)
-T = fresh(); play(T, form(I0, 0, 1), summon(SE, 2, 3)); play(T, form(I0, 0, 1)); play(T, form(I0, 0, 1), p2join())
+T = fresh(); play(T, character(I0, 0, 1), temporary_esau(SE, 2, 3)); play(T, character(I0, 0, 1)); play(T, character(I0, 0, 1), p2join())
 replay(T, 'player 2 joining after the temporary Esau left is character 2', (I0, 0, False, (1,)), (P2, 1, False, (9,)), label='')
-T = fresh(); play(T, form(I0, 0, 1), summon(SE, 2, 3)); play(T, form(I0, 0, 1), summon(SE, 2, 3), p2join())
-play(T, form(I0, 0, 1), p2join()); play(T, form(I0, 0, 1), p2join(), summon(SE2, 4))
+T = fresh(); play(T, character(I0, 0, 1), temporary_esau(SE, 2, 3)); play(T, character(I0, 0, 1), temporary_esau(SE, 2, 3), p2join())
+play(T, character(I0, 0, 1), p2join()); play(T, character(I0, 0, 1), p2join(), temporary_esau(SE2, 4))
 replay(T, 'player 2 joining beside the temporary Esau is character 3; the next temporary Esau takes the free 2', (I0, 0, False, (1,)), (P2, 2, False, (9,)), (SE2, 1, False, (4,)), label='')
 
 # Not observed in game: guards for the design.
-T = fresh(); play(T, form(JK, 19, 1), form(EK, 20, 2)); play(T, form(JK, 19, 1), form(EK, 20, 2), form(952, 20, 3))
+T = fresh(); play(T, character(JK, 19, 1), character(EK, 20, 2)); play(T, character(JK, 19, 1), character(EK, 20, 2), character(952, 20, 3))
 check('another Esau beside a duo (no Parent): own number 2, the duo keeps 1a and 1b', sorted(badges(T)) == [(1,'1a'),(2,'1b'),(3,'2')], badges(T))
 T = esau_setup()
-play(T, form(B, 29, *esau), P({}, seed=50))
+play(T, character(B, 29, *esau), P({}, seed=50))
 play(T, P({}, seed=B, ptype=29, ghost=True), P({}, seed=50))
 check('ghost counterpart: A stays stored', (A, 0, True) in rows(T), rows(T))
 X = 905  # A's Dead form from an earlier Flip
 T = fresh()
-play(T, form(A, 29, *original))
-play(T, form(X, 38, 8, FL))
-play(T, form(A, 29, *original))
-play(T, form(B, 29, *esau))
-play(T, form(B, 29, 5, RANDOM, FL, CK))
+play(T, character(A, 29, *original))
+play(T, character(X, 38, 8, FL))
+play(T, character(A, 29, *original))
+play(T, character(B, 29, *esau))
+play(T, character(B, 29, 5, RANDOM, FL, CK))
 replay(T, "form loses Esau Jr. after the original's Flip: the original and its Dead form stay stored", (A, 0, True, original), (X, 0, True, (8, FL)), (B, 1, False, (5, RANDOM, FL, CK)), label='')
-play(T, form(X, 38, 8, FL), n=1)  # the Esau Jr. form flips to the original's Dead form (in-game 2026-11-22); one update: a merge would list items on the wrong one
+play(T, character(X, 38, 8, FL), n=1)  # the Esau Jr. form flips to the original's Dead form (in-game 2026-11-22); one update: a merge would list items on the wrong one
 replay(T, "... then B's Flip brings the Dead form back: nobody gets another's items", (A, 0, True, original), (X, 0, False, (8, FL)), (B, 1, True, (5, RANDOM, FL, CK)), label='')
 T = fresh()
 play(T, P({4:1}, seed=50), P({6:1, FL:1}, seed=C, ptype=29))
@@ -870,93 +870,93 @@ play(T, P({4:1}, seed=50), newcomer(29, 5))
 play(T, P({4:1}, seed=50), newcomer(35, 5))
 check('co-op newcomer at a vacated index without Esau Jr.: no link, the old player is kept', C in [r[0] for r in rows(T)] and (6, 'B1', C) in [(e.id, e.floor, e.owner) for e in T.entries.values()], rows(T))
 T = fresh()
-play(T, form(C, 29, *original))
-play(T, form(C, 29, *original, BR), form(D, 38, FL))
-play(T, form(D, 29, EJ, FL, RANDOM, ent='Dj'))
-play(T, form(D, 29, FL, RANDOM, CK, ent='Dj'))
+play(T, character(C, 29, *original))
+play(T, character(C, 29, *original, BR), character(D, 38, FL))
+play(T, character(D, 29, EJ, FL, RANDOM, ent='Dj'))
+play(T, character(D, 29, FL, RANDOM, CK, ent='Dj'))
 replay(T, "Birthright Esau Jr. form loses Esau Jr.: C and its twin D stay stored, the form plays on", (C, 0, True, (*original, BR)), (D, 0, True, (FL,)), (DJ, 1, False, (FL, RANDOM, CK)), label='')
 p2 = lambda ctrl=None: P({6:1}, seed=50, ent='p2', ctrl=ctrl)
 T = fresh()
-play(T, form(A, 29, 4, FL), p2())
-play(T, form(X, 38, 8, FL), p2())
+play(T, character(A, 29, 4, FL), p2())
+play(T, character(X, 38, 8, FL), p2())
 play(T, p2(ctrl=1))  # online co-op: the Tainted Lazarus player leaves with A stored, P2 shifts to index 0
 check('co-op Tainted Lazarus leaves with its other form stored: both read as left, not stored',
       rows(T) == sorted([(A, 0, False), (50, 1, False), (X, 0, False)]) and sorted((e.id, e.owner) for e in T.entries.values() if e.left) == sorted([(4, A), (8, X), (FL, A), (FL, X)]), (rows(T), gone(T)))
 
 T = fresh()
-play(T, form(A, 29, 4))
-play(T, form(B, 38, 5))
-play(T, form(B, 29, 4, 5), n=1)
+play(T, character(A, 29, 4))
+play(T, character(B, 38, 5))
+play(T, character(B, 29, 4, 5), n=1)
 check('merge starts settling before the survivor is stored',
       any(e.merged for e in T.entries.values()), owned(T))
-play(T, form(C, 38, FL), n=60)
+play(T, character(C, 38, FL), n=60)
 replay(T, 'stored survivor clears merge flags', (B, 0, True, (4, 5)), (C, 0, False, (FL,)), label='')
 T = fresh()
-play(T, form(A, 29, 4, FL))
-play(T, form(B, 38, 5, FL))
-play(T, form(B, 38, 5, FL, EJ))
-play(T, form(A, 29, 4, FL))
-play(T, form(B, 38, 5, FL, EJ))
-play(T, form(B, 21, 4, 5, FL, EJ))
+play(T, character(A, 29, 4, FL))
+play(T, character(B, 38, 5, FL))
+play(T, character(B, 38, 5, FL, EJ))
+play(T, character(A, 29, 4, FL))
+play(T, character(B, 38, 5, FL, EJ))
+play(T, character(B, 21, 4, 5, FL, EJ))
 replay(T, 'Dead form holding its own Esau Jr., Clicker out: the stored form merges', (B, 0, False, (4, 5, FL, EJ)), label='')
 # a stored character returning with Esau Jr. is a swap whatever the count does: copy 1 holds the Birthright pair C and D, copy 2 holds F1
 F2 = 907
 T = fresh()
-play(T, form(C, 29, 1, BR, EJ), form(D, 38, 2))
-play(T, form(D, 29, 3, EJ, ent='F1'))  # C presses copy 1: F1 on D's seed
-play(T, form(F2, 29, 6, EJ))  # F1 presses copy 2
-play(T, form(C, 29, 1, BR, EJ), form(D, 38, 2))  # F2 presses copy 1: C and D return, the count rises
+play(T, character(C, 29, 1, BR, EJ), character(D, 38, 2))
+play(T, character(D, 29, 3, EJ, ent='F1'))  # C presses copy 1: F1 on D's seed
+play(T, character(F2, 29, 6, EJ))  # F1 presses copy 2
+play(T, character(C, 29, 1, BR, EJ), character(D, 38, 2))  # F2 presses copy 1: C and D return, the count rises
 replay(T, 'Birthright pair returns by Esau Jr.: F2 stored, not left', (C, 0, False, (1, BR, EJ)), (D, 0, False, (2,)), (DJ, 1, True, (3, EJ)), (F2, 2, True, (6, EJ)), label='')
-play(T, form(F2, 29, 6, EJ))  # C presses copy 1: F2 returns, the count drops
+play(T, character(F2, 29, 6, EJ))  # C presses copy 1: F2 returns, the count drops
 replay(T, '... and F2 returns: C and D stored with their items, nothing merged', (C, 0, True, (1, BR, EJ)), (D, 0, True, (2,)), (DJ, 1, True, (3, EJ)), (F2, 2, False, (6, EJ)), label='')
 
 # Item matching after a Continue (GetData wiped): a returning character takes the saved key on its seed whose owned items equal its own
 def g9(T):  # Isaac presses copy 1 -> A; A drops copy 1 and presses copy 2 -> B; saved with B playing
-    play(T, form(I0, 0, 1, EJ)); play(T, form(IA, 0, 2, EJ)); play(T, form(IA, 0, 2)); play(T, form(IA, 0, 2, EJ)); play(T, form(IB, 0, 3, EJ))
-T = fresh(); g9(T); T = roundtrip(T); play(T, form(IB, 0, 3, EJ))
-play(T, form(I0, 0, 1, EJ))  # B picks up copy 1 and presses: Isaac returns
+    play(T, character(I0, 0, 1, EJ)); play(T, character(IA, 0, 2, EJ)); play(T, character(IA, 0, 2)); play(T, character(IA, 0, 2, EJ)); play(T, character(IB, 0, 3, EJ))
+T = fresh(); g9(T); T = roundtrip(T); play(T, character(IB, 0, 3, EJ))
+play(T, character(I0, 0, 1, EJ))  # B picks up copy 1 and presses: Isaac returns
 replay(T, 'Isaac returning through copy 1 after a continue keeps character 1', (I0, 0, False, (1, EJ)), (IA, 1, True, (2, EJ)), (IB, 2, True, (3, EJ)), label='')
 T = fresh(); g9(T); ids, floors, owners_, rws, _ = T.serialize(); T = fresh(); T.restore(ids, floors, owners_, rws, None)
-play(T, form(IB, 0, 3, EJ)); play(T, form(I0, 0, 1, EJ))
+play(T, character(IB, 0, 3, EJ)); play(T, character(I0, 0, 1, EJ))
 check('pre-2.8 save (no item kinds): no matching, Isaac returns as a new character 4 as before', sorted(r[:2] for r in rows(T)) == [(I0, 0), (IA, 1), (IB, 2), (I0 + 2**32, 3)], rows(T))
 DLJ = 806
 T = fresh()
-play(T, form(A, 29, 4, FL, EJ)); play(T, form(B, 38, 5, FL, EJ))  # Flip: Dead Lazarus, 1b
-play(T, form(A, 29, 4, FL, EJ)); play(T, form(B, 29, 6, FL, EJ, ent='LJ'))  # A presses Esau Jr.: Lazarus Jr. on B's seed, character 2
-play(T, form(B, 38, 5, FL, EJ))  # Lazarus Jr. flips to Dead Lazarus
-play(T, form(DLJ, 38, 7, FL, EJ))  # Dead Lazarus presses Esau Jr.: Dead Lazarus Jr., character 3
-T = roundtrip(T); play(T, form(DLJ, 38, 7, FL, EJ))
-play(T, form(B, 29, 6, FL, EJ, ent='LJ'))  # Dead Lazarus Jr. flips to Lazarus Jr.
+play(T, character(A, 29, 4, FL, EJ)); play(T, character(B, 38, 5, FL, EJ))  # Flip: Dead Lazarus, 1b
+play(T, character(A, 29, 4, FL, EJ)); play(T, character(B, 29, 6, FL, EJ, ent='LJ'))  # A presses Esau Jr.: Lazarus Jr. on B's seed, character 2
+play(T, character(B, 38, 5, FL, EJ))  # Lazarus Jr. flips to Dead Lazarus
+play(T, character(DLJ, 38, 7, FL, EJ))  # Dead Lazarus presses Esau Jr.: Dead Lazarus Jr., character 3
+T = roundtrip(T); play(T, character(DLJ, 38, 7, FL, EJ))
+play(T, character(B, 29, 6, FL, EJ, ent='LJ'))  # Dead Lazarus Jr. flips to Lazarus Jr.
 replay(T, 'Lazarus Jr. back after a continue stays character 2', (A, 0, True, (4, FL, EJ)), (B, 0, True, (5, FL, EJ)), (LJ, 1, False, (6, FL, EJ)), (DLJ, 2, True, (7, FL, EJ)), label='')
-play(T, form(B, 38, 5, FL, EJ))
+play(T, character(B, 38, 5, FL, EJ))
 replay(T, '... then Dead Lazarus stays 1b and keeps c5', (A, 0, True, (4, FL, EJ)), (B, 0, False, (5, FL, EJ)), (LJ, 1, True, (6, FL, EJ)), (DLJ, 2, True, (7, FL, EJ)), label='')
-T = esau_setup(); play(T, form(B, 29, *esau, BR), form(B, 38, FL, ent='twin'))
-T = roundtrip(T); play(T, form(B, 38, FL, ent='twin'), form(B, 29, *esau, BR))
+T = esau_setup(); play(T, character(B, 29, *esau, BR), character(B, 38, FL, ent='twin'))
+T = roundtrip(T); play(T, character(B, 38, FL, ent='twin'), character(B, 29, *esau, BR))
 replay(T, 'two live characters on one seed, GetPlayer indices swapped after a continue: both keep their numbers', (A, 0, True, original), (B, 1, False, (*esau, BR)), (BJ, 1, False, (FL,)), label='')
 # A and C on A's seed with identical items and type: matching cannot tell them apart, so the character live at the save (C) keeps its key; A then matches the one left
 T = fresh()
-play(T, form(I0, 0, 1, EJ)); play(T, form(IA, 0, EJ))  # Isaac presses copy 1 -> A
-play(T, form(IB, 0, 3, EJ)); play(T, form(I0, 0, 1, EJ))  # A presses copy 2 -> B; B presses copy 1 -> Isaac
-play(T, form(IA, 0, EJ, ent='C'))  # Isaac presses a fresh copy 3 -> C on A's seed
-T = roundtrip(T); play(T, form(IA, 0, EJ, ent='C'))
+play(T, character(I0, 0, 1, EJ)); play(T, character(IA, 0, EJ))  # Isaac presses copy 1 -> A
+play(T, character(IB, 0, 3, EJ)); play(T, character(I0, 0, 1, EJ))  # A presses copy 2 -> B; B presses copy 1 -> Isaac
+play(T, character(IA, 0, EJ, ent='C'))  # Isaac presses a fresh copy 3 -> C on A's seed
+T = roundtrip(T); play(T, character(IA, 0, EJ, ent='C'))
 replay(T, 'identical items and type: falls back to the rule before matching, C live at the save keeps character 4', (I0, 0, True, (1, EJ)), (IA, 1, True, (EJ,)), (IB, 2, True, (3, EJ)), (IC, 3, False, (EJ,)), label='')
-play(T, form(IA, 0, EJ))  # C presses copy 2: A returns
+play(T, character(IA, 0, EJ))  # C presses copy 2: A returns
 replay(T, '... A returning through copy 2 keeps character 2', (I0, 0, True, (1, EJ)), (IA, 1, False, (EJ,)), (IB, 2, True, (3, EJ)), (IC, 3, True, (EJ,)), label='')
 # Jacob pressing Esau Jr.: Jacob Jr. is a new character with its own number, not Esau's twin
-T = fresh(); play(T, form(JK, 19, 1, EJ), form(EK, 20, 2)); play(T, form(950, 19, 3, EJ), form(EK, 20, 2))
+T = fresh(); play(T, character(JK, 19, 1, EJ), character(EK, 20, 2)); play(T, character(950, 19, 3, EJ), character(EK, 20, 2))
 check('Jacob Jr.: own number 2, Jacob stored as 1a, Esau 1b', sorted(badges(T)) == [(1, '1a'), (2, '1b'), (3, '2'), (EJ, '1a'), (EJ, '2')], badges(T))
 T = fresh()
-play(T, form(A, 29, 4, FL, EJ)); play(T, form(B, 38, FL, EJ))
-play(T, form(A, 29, 4, FL, EJ)); play(T, form(B, 29, FL, EJ, ent='LJ'))
-play(T, form(B, 38, FL, EJ)); play(T, form(DLJ, 38, 7, FL, EJ))
-T = roundtrip(T); play(T, form(DLJ, 38, 7, FL, EJ)); play(T, form(B, 29, FL, EJ, ent='LJ'))
+play(T, character(A, 29, 4, FL, EJ)); play(T, character(B, 38, FL, EJ))
+play(T, character(A, 29, 4, FL, EJ)); play(T, character(B, 29, FL, EJ, ent='LJ'))
+play(T, character(B, 38, FL, EJ)); play(T, character(DLJ, 38, 7, FL, EJ))
+T = roundtrip(T); play(T, character(DLJ, 38, 7, FL, EJ)); play(T, character(B, 29, FL, EJ, ent='LJ'))
 replay(T, 'same items on one seed: Lazarus Jr. back after a continue is told from Dead Lazarus by its type, stays character 2', (A, 0, True, (4, FL, EJ)), (B, 0, True, (FL, EJ)), (LJ, 1, False, (FL, EJ)), (DLJ, 2, True, (7, FL, EJ)), label='')
-cain_form = lambda seed, *ids: pl({i: 1 for i in ids}, {5: 1}, seed, 2)  # Cain with an innate copy of item 5
-T = fresh(); play(T, cain_form(I0, 1, EJ)); play(T, cain_form(IA, 2, EJ)); play(T, cain_form(IA, 2)); play(T, cain_form(IA, 2, EJ)); play(T, cain_form(IB, 3, EJ))
-T = roundtrip(T); play(T, cain_form(IB, 3, EJ)); play(T, cain_form(I0, 1, EJ))
+cain_character = lambda seed, *ids: pl({i: 1 for i in ids}, {5: 1}, seed, 2)  # Cain with an innate copy of item 5
+T = fresh(); play(T, cain_character(I0, 1, EJ)); play(T, cain_character(IA, 2, EJ)); play(T, cain_character(IA, 2)); play(T, cain_character(IA, 2, EJ)); play(T, cain_character(IB, 3, EJ))
+T = roundtrip(T); play(T, cain_character(IB, 3, EJ)); play(T, cain_character(I0, 1, EJ))
 check('Cain returning through copy 1 after a continue keeps character 1: his innate copy is not counted as owned', sorted(r[:2] for r in rows(T)) == [(I0, 0), (IA, 1), (IB, 2)], rows(T))
-T = fresh(); play(T, form(I0, 0, 1), summon(SE, 2, 3)); T = roundtrip(T)
-play(T, form(I0, 0, 1), summon(SE, 2, 3)); play(T, form(I0, 0, 1)); play(T, form(I0, 0, 1), p2join())
+T = fresh(); play(T, character(I0, 0, 1), temporary_esau(SE, 2, 3)); T = roundtrip(T)
+play(T, character(I0, 0, 1), temporary_esau(SE, 2, 3)); play(T, character(I0, 0, 1)); play(T, character(I0, 0, 1), p2join())
 replay(T, 'temporary Esau present after a continue leaves, then player 2 joins: character 2', (I0, 0, False, (1,)), (P2, 1, False, (9,)), label='')
 T = fresh(); restore(T, [1, 2], ['B1'] * 2, [JO, EO], [grow(JO, 0, 0), grow(EO, 1, 0)], [False, False])
 run(T, L((0, P({1:1, EJ:1}, seed=JO, ptype=19, ctrl=0)), (1, P({2:1}, seed=EO, ptype=20, ctrl=0))))

@@ -2,7 +2,7 @@
 -- (owned twice, owned plus innate, owned plus a wisp) are two entries, and the same item held by two characters is two entries too.
 -- `owner` is the character's key, `number` its character number and `letter` its twin letter or nil (see roster.lua); `left` marks the items of a player who left the run.
 -- `merged` marks a copy without a clock held through a merge, by either character, kept unmatched while the survivor settles (not saved).
--- At the last update: characterCount counts present players and swapped-out characters with a list, leftCount players who left with a list.
+-- At the last update: characterCount counts present players and stored characters with a list, leftCount players who left with a list.
 local Tracker = { entries = {}, characterCount = 0, leftCount = 0 }
 
 local roster = include("scripts.roster")
@@ -180,8 +180,8 @@ function Tracker.serialize()
 	return ids, floors, owners, roster.serialize(), temporaries
 end
 
--- `players`: players as { index, player, ghost }, by index. A ghost's and a swapped-out character's entries stay as they are; any other player not listed left the run, and that player's entries stay too, marked left.
--- A character who left while its group plays on (see roster.lua) hands its entries without a clock, floors and order kept, to the one it merged into, and its clocked ones go (seen for Esau's wisps, in-game 2026-11-21; a stored Tainted Lazarus form's clocked copies unobserved).
+-- `players`: players as { index, player, ghost }, by index. A ghost's and a stored character's entries stay as they are; any other player not listed left the run, and that player's entries stay too, marked left.
+-- A character who left while its group plays on (see roster.lua) hands its entries without a clock, floors and order kept, to the one it merged into, and its clocked ones go (seen for Esau's wisps, in-game 2026-11-21; a stored Tainted Lazarus character's clocked copies unobserved).
 -- Drops copies a player lost and refreshes each copy's kind every update; scans for new ones only when due.
 function Tracker.update(players)
 	if #players == 0 then return end -- transient state: read as everyone leaving, it would wipe the list
@@ -220,7 +220,7 @@ function Tracker.update(players)
 		local into = merged[entry.owner]
 		if into and not entry.temporary then reassign(entry, into) end
 		if survivors[entry.owner] and not entry.temporary then entry.merged = true end
-		if not roster.number(entry.owner) then return true end -- a merged character's clocked copies, a stored Tainted Lazarus form merged away, or a summoned Esau who left
+		if not roster.number(entry.owner) then return true end -- a merged character's clocked copies, a stored Tainted Lazarus character merged away, or a temporary character who left
 		local letter = roster.letter(entry.owner) -- a merge or a joining twin changes it
 		if entry.letter ~= letter then entry.letter, ordered = letter, nil end
 		local p = byKey[entry.owner]
