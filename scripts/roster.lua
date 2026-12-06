@@ -22,8 +22,8 @@ local groupOf, groupFor, nextGroup = {}, {}, 0
 -- each Esau Jr. copy keeps the character it last swapped out, wherever the copy lies, and the engine never frees one of its four slots (in-game 2026-11-22), so a count of 0 or a lost copy says nothing.
 -- Soul of Jacob and Esau's Esau (type 20 with a Parent) is a temporary character: once he is not passed, he is forgotten with his items (user decision 2026-11-22),
 -- and his character number is free again (agent choice 2026-11-23, not put to the user; mod-notes.md ReHUD 2.8 roster).
--- So is Soul of the Forgotten's Forgotten, taken as type 16 with a Parent like the summoned Esau (unobserved).
--- Any other character with a Parent is Strawman's Keeper: vanishing, he has left (killed), never merged, whoever of his group plays on (unobserved: his death and ControllerIndex).
+-- So is Soul of the Forgotten's Forgotten, taken as type 16 with a Parent like the summoned Esau; both leave play once not passed (ITF batch-1206, 2026-12-06).
+-- Any other character with a Parent is Strawman's Keeper (type 14, Parent the summoner, the summoner's ControllerIndex): killed, he leaves play, never merged, whoever of his group plays on (ITF batch-1206, 2026-12-06).
 local stored, keyAt, lastPlayers = {}, {}, 0 -- stored characters' keys; key by GetPlayer index and player count at the last observe
 local left = {} -- keys of players who left the run; their items stay, hidden unless the menu shows them
 local TAINTED_LAZARUS = { [PlayerType.PLAYER_LAZARUS_B] = true, [PlayerType.PLAYER_LAZARUS2_B] = true }
