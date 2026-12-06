@@ -85,10 +85,10 @@ local function holdsEsauJr(player)
 	return player:GetCollectibleNum(CollectibleType.COLLECTIBLE_ESAU_JR, true) > 0
 end
 
--- A Jr. keeps the presser's type and holds Esau Jr. on its first update (in-game 2026-11-22); so does a stored character it brings back.
--- shortcut: pressed with a walked-on active still in the item queue, the new Isaac Jr. held that item (Yum Heart) and no Esau Jr. (harness sessions 5a, 5b), so the press reads as a plain swap and sets no Esau Jr. link; fix planned (press detection).
+-- A character taking `old`'s place with `old`'s type and human: a Jr. keeps its presser's type (in-game 2026-11-22), Flip changes it, Clicker keeps the character.
+-- Holding Esau Jr. is no test: pressed with a walked-on active still in the item queue, Isaac Jr. held that item and no Esau Jr. (harness sessions 5a, 5b).
 local function esauJrPress(player, old)
-	return player:GetPlayerType() == typeOf[old] and holdsEsauJr(player)
+	return player:GetPlayerType() == typeOf[old] and groupFor[player.ControllerIndex] == groupOf[old]
 end
 
 local function ownsExactly(player, counts)

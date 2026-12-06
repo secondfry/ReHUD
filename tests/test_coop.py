@@ -817,6 +817,11 @@ replay(T, 'continue, then copy 1 brings B back: B keeps its number', (I0, 0, Tru
 play(T, character(IA, 0, 2, EJ, 7))
 replay(T, '... and copy 2 brings A back: A keeps its number', (I0, 0, True, (1, EJ)), (IA, 1, False, (2, EJ, 7)), (IB, 2, True, (3, EJ)))
 
+# Esau Jr. pressed with a walked-on Yum Heart (9) still queued: Isaac Jr. holds Yum Heart, no Esau Jr. (harness sessions 5a, 5b); still a press
+T = fresh(); play(T, character(A, 29, 4, FL, EJ)); play(T, character(IA, 29, 9, FL))
+links = {r.key: (r.esauJr, r.twin) for r in roster_rows(T)}
+check('press with an item queued: the presser stored with its Esau Jr. link, Tainted Lazarus Jr. gets no letter', links == {A: (IA, 'a'), IA: (None, None)} and (A, 0, True) in rows(T), links)
+
 # Strawman's Keeper (type 14, Parent set, own new seed; in-game 2026-11-22): a character with its own row
 KP = 920
 T = fresh(); isa = pl({1:1}, {}, I0, 0); keeper = pl({2:1}, {}, KP, 14); keeper.Parent = isa
